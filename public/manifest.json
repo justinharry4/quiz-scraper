@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Quiz Scraper",
+  "version": "1.0.0",
+  "description": "Scrapes quiz questions and delivers answers",
+  "permissions": [],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ],
+  "icons": {
+    "48": "icon.png"
+  }
+}
