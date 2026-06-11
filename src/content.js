@@ -16,8 +16,8 @@ const OPTIONS_SELECTOR = "main div > h2 ~ div button";
 // const OPTIONS_SELECTOR =
 //   'main div > label[data-part="label"] ~ div label span[data-part="item-text"]';
 
-const GEMINI_API_KEY = import.meta.env.VITE_JAYS_GEMINI_API_KEY;
-// const GEMINI_API_KEY = import.meta.env.VITE_ADIS_GEMINI_API_KEY;
+// const GEMINI_API_KEY = import.meta.env.VITE_JAYS_GEMINI_API_KEY;
+const GEMINI_API_KEY = import.meta.env.VITE_ADIS_GEMINI_API_KEY;
 const GEMINI_MODEL = "gemini-3.1-flash-lite";
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const API_CALL_RETRIES = 3;
@@ -30,7 +30,7 @@ const prompt = (questionJSON) =>
   "Only provide the JSON in your response.";
 
 let intervalIds = [];
-let isControlHidden = false;
+// let isControlHidden = false;
 
 function initialize() {
   // top-level container
@@ -41,25 +41,32 @@ function initialize() {
     position: "fixed",
     top: "50px",
     right: "50px",
-    width: "280px",
+    width: "150px",
     zIndex: "999999999999999",
-  });
-
-  // wrapper within main container
-  const wrapper = document.createElement("div");
-  wrapper.id = "qs-controls-wrapper";
-
-  Object.assign(wrapper.style, {
-    width: "100%",
-    height: "100%",
     display: "flex",
     flexWrap: "wrap",
     backgroundColor: "#aca5a580",
     justifyContent: "center",
-    gap: "10px",
+    gap: "15px",
     padding: "10px",
     borderRadius: "6px",
   });
+
+  // wrapper within main container
+  // const wrapper = document.createElement("div");
+  // wrapper.id = "qs-controls-wrapper";
+
+  // Object.assign(wrapper.style, {
+  //   width: "100%",
+  //   height: "100%",
+  //   display: "flex",
+  //   flexWrap: "wrap",
+  //   backgroundColor: "#aca5a580",
+  //   justifyContent: "center",
+  //   gap: "10px",
+  //   padding: "10px",
+  //   borderRadius: "6px",
+  // });
 
   // Button to start watching for questions
   const startWatchButton = document.createElement("button");
@@ -88,55 +95,55 @@ function initialize() {
   });
 
   // Button to remove controls from DOM
-  const closeButton = document.createElement("button");
-  closeButton.id = "qs-close-btn";
-  closeButton.textContent = "Close";
-  closeButton.addEventListener("click", killWatcherAndClose);
+  // const closeButton = document.createElement("button");
+  // closeButton.id = "qs-close-btn";
+  // closeButton.textContent = "Close";
+  // closeButton.addEventListener("click", killWatcherAndClose);
 
-  Object.assign(closeButton.style, {
-    backgroundColor: "orange",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  // Object.assign(closeButton.style, {
+  //   backgroundColor: "orange",
+  //   padding: "10px",
+  //   color: "white",
+  //   borderRadius: "4px",
+  // });
 
   // Button to hide controls
-  const hideButton = document.createElement("button");
-  hideButton.id = "qs-hide-btn";
-  hideButton.textContent = "Hide";
-  hideButton.addEventListener("click", toggleControls);
+  // const hideButton = document.createElement("button");
+  // hideButton.id = "qs-hide-btn";
+  // hideButton.textContent = "Hide";
+  // hideButton.addEventListener("click", toggleControls);
 
-  Object.assign(hideButton.style, {
-    backgroundColor: "blue",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  // Object.assign(hideButton.style, {
+  //   backgroundColor: "blue",
+  //   padding: "10px",
+  //   color: "white",
+  //   borderRadius: "4px",
+  // });
 
   // Button to redisplay hidden controls
-  const toggleButton = document.createElement("button");
-  toggleButton.id = "qs-toggle-btn";
-  toggleButton.addEventListener("click", toggleControls);
+  // const toggleButton = document.createElement("button");
+  // toggleButton.id = "qs-toggle-btn";
+  // toggleButton.addEventListener("click", toggleControls);
 
-  Object.assign(toggleButton.style, {
-    backgroundColor: "red",
-    width: "16px",
-    height: "16px",
-    borderRadius: "8px",
-    padding: "0px",
-    border: "2px solid purple",
-    position: "absolute",
-    bottom: "107%",
-    left: "50%",
-  });
+  // Object.assign(toggleButton.style, {
+  //   backgroundColor: "red",
+  //   width: "16px",
+  //   height: "16px",
+  //   borderRadius: "8px",
+  //   padding: "0px",
+  //   border: "2px solid purple",
+  //   position: "absolute",
+  //   bottom: "107%",
+  //   left: "50%",
+  // });
 
-  container.appendChild(wrapper);
-  container.appendChild(toggleButton);
+  // container.appendChild(wrapper);
+  // container.appendChild(toggleButton);
 
-  wrapper.appendChild(startWatchButton);
-  wrapper.appendChild(stopWatchButton);
-  wrapper.appendChild(closeButton);
-  wrapper.appendChild(hideButton);
+  container.appendChild(startWatchButton);
+  container.appendChild(stopWatchButton);
+  // wrapper.appendChild(closeButton);
+  // wrapper.appendChild(hideButton);
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () =>
@@ -150,6 +157,7 @@ function initialize() {
 // Start watching for questions
 function startWatcher() {
   console.log("watching for questions...");
+  alert("Click OK to start watching for questions");
 
   let currentQuestion = null;
   let questionCount = 0;
@@ -199,7 +207,7 @@ function startWatcher() {
     }
   }, WATCH_INTERVAL);
 
-  showWatcherIsActive();
+  // showWatcherIsActive();
   intervalIds.push(intervalId);
 }
 
@@ -295,32 +303,33 @@ function killWatcher() {
   intervalIds.forEach((id) => clearInterval(id));
   intervalIds = [];
 
-  showWatcherIsInActive();
+  // showWatcherIsInActive();
+  alert("Watch Session Ended");
 
   console.log("Watch session ended.");
 }
 
 // stop watching for questions and remove controls from DOM
-function killWatcherAndClose() {
-  killWatcher();
+// function killWatcherAndClose() {
+//   killWatcher();
 
-  const container = document.querySelector("#qs-container");
-  container.remove();
-}
+//   const container = document.querySelector("#qs-container");
+//   container.remove();
+// }
 
 // show/hide controls
-function toggleControls() {
-  console.log("controls toggled");
-  const wrapper = document.querySelector("#qs-controls-wrapper");
+// function toggleControls() {
+//   console.log("controls toggled");
+//   const wrapper = document.querySelector("#qs-controls-wrapper");
 
-  if (isControlHidden) {
-    wrapper.style.display = "flex";
-  } else {
-    wrapper.style.display = "none";
-  }
+//   if (isControlHidden) {
+//     wrapper.style.display = "flex";
+//   } else {
+//     wrapper.style.display = "none";
+//   }
 
-  isControlHidden = !isControlHidden;
-}
+//   isControlHidden = !isControlHidden;
+// }
 
 // utility function for retrying function calls despite failure
 async function callWithRetries(func, retries) {
@@ -341,21 +350,21 @@ async function callWithRetries(func, retries) {
 }
 
 // turn floating toggle button green
-function showWatcherIsActive() {
-  const toggleBtn = document.querySelector("#qs-toggle-btn");
+// function showWatcherIsActive() {
+//   const toggleBtn = document.querySelector("#qs-toggle-btn");
 
-  Object.assign(toggleBtn.style, {
-    backgroundColor: "green",
-  });
-}
+//   Object.assign(toggleBtn.style, {
+//     backgroundColor: "green",
+//   });
+// }
 
 // turn floating toggle button red
-function showWatcherIsInActive() {
-  const toggleBtn = document.querySelector("#qs-toggle-btn");
+// function showWatcherIsInActive() {
+//   const toggleBtn = document.querySelector("#qs-toggle-btn");
 
-  Object.assign(toggleBtn.style, {
-    backgroundColor: "red",
-  });
-}
+//   Object.assign(toggleBtn.style, {
+//     backgroundColor: "red",
+//   });
+// }
 
 initialize();
