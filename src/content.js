@@ -16,8 +16,8 @@ const OPTIONS_SELECTOR = "main div > h2 ~ div button";
 // const OPTIONS_SELECTOR =
 //   'main div > label[data-part="label"] ~ div label span[data-part="item-text"]';
 
-const GEMINI_API_KEY = "AIzaSyBh8hOlHdZGqO3_TW29NLyy4k5zISZowAA";
-// const GEMINI_API_KEY = "AQ.Ab8RN6JXErasxl11vpvjJfl9PhcxB8SvvMKqXjt6BrPnEMv06Q";
+const GEMINI_API_KEY = import.meta.env.VITE_JAYS_GEMINI_API_KEY;
+// const GEMINI_API_KEY = import.meta.env.VITE_ADIS_GEMINI_API_KEY;
 const GEMINI_MODEL = "gemini-3.1-flash-lite";
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 const API_CALL_RETRIES = 3;
