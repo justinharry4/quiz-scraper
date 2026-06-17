@@ -5,11 +5,11 @@ export default defineConfig({
   build: {
     outDir: "dist",
     rolldownOptions: {
-      input: resolve(__dirname, "src/content.js"),
+      input: resolve(__dirname, "src/main.js"),
       output: {
         entryFileNames: "content.js",
         format: "iife",
-        codeSplitting: false,
+        codeSplitting: true,
       },
     },
   },

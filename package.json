@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch",
-    "build": "vite build",
+    "dev": "vite build --no-minify --watch",
+    "build": "vite build --no-minify",
     "preview": "vite preview"
   },
   "devDependencies": {
