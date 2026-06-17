@@ -4,18 +4,11 @@ const WATCH_INTERVAL = 500; // milliseconds
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
 
-// const QUESTION_SELECTOR = "main div > h2";
-// const OPTIONS_SELECTOR = "main div > h2 ~ div button";
-
-// const QUESTION_SELECTOR = 'main div > label[data-part="label"]';
-// const OPTIONS_SELECTOR =
-//   'main div > label[data-part="label"] ~ div label span[data-part="item-text"]';
+const API_CALL_RETRIES = 3;
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-// const GEMINI_API_KEY = import.meta.env.VITE_ADIS_GEMINI_API_KEY;
 const GEMINI_MODEL = "gemini-3.1-flash-lite";
 const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-const API_CALL_RETRIES = 3;
 
 const prompt = (questionJSON) =>
   "The following is a multiple choice question presented in JSON format: " +
@@ -25,7 +18,6 @@ const prompt = (questionJSON) =>
   "Only provide the JSON in your response.";
 
 let intervalIds = [];
-// let isControlHidden = false;
 
 const addIntervalId = (id) => intervalIds.push(id);
 
@@ -78,7 +70,8 @@ export function startWatcher() {
     // console.log("o", options);
 
     const isQuestionPage =
-      question.length === 1 && [2, 3, 4].includes(options.length);
+      // question.length === 1 && [2, 3, 4].includes(options.length);
+      question.length === 1 && options.length >= 2;
 
     const isProcessingQuestion =
       question[0]?.textContent.trim() === currentQuestion;
@@ -123,11 +116,19 @@ function getStructuredQuestion(questionElement, optionElements) {
   const questionObj = { question: questionElement[0].textContent.trim() };
   const letters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
 
+  let optionIndex = 0;
+
   optionElements.forEach((option, index) => {
-    questionObj["option" + letters[index]] = {
-      text: option.textContent.trim(),
-      element: option,
-    };
+    const optionText = option.textContent.trim();
+
+    if (optionText != "") {
+      questionObj["option" + letters[optionIndex]] = {
+        text: optionText,
+        element: option,
+      };
+
+      optionIndex++;
+    }
   });
 
   return questionObj;
