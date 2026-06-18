@@ -128,7 +128,7 @@ function killWatcher() {
 
   showWatcherIsInActive();
 
-  console.log("Watch session ended.");
+  console.log("Watch ended");
 }
 
 // stop watching for questions and remove controls from DOM
@@ -141,7 +141,6 @@ function killWatcherAndClose() {
 
 // show/hide controls
 function toggleControls() {
-  console.log("controls toggled");
   const wrapper = document.querySelector("#qs-controls-wrapper");
 
   if (isControlHidden) {

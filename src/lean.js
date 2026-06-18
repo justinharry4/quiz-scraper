@@ -65,7 +65,7 @@ export function initializeLeanControls() {
 function killWatcher() {
   clearIntervalIds();
 
-  alert("Watch Session Ended");
+  alert("Watch Ended");
 
-  console.log("Watch session ended.");
+  console.log("Watch ended");
 }

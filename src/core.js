@@ -1,5 +1,7 @@
 // CONFIG VARIABLES
-const WATCH_INTERVAL = 500; // milliseconds
+const WATCH_INTERVAL = 500; // 0.5 seconds
+const REPEATED_CLICKS_PERIOD = 1000 * 10; // 10 seconds
+const REPEATED_CLICKS_INTERVAL = 500; // 0.5 seconds
 
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
@@ -32,7 +34,7 @@ function showWatcherIsActive() {
   const toggleBtn = document.querySelector("#qs-toggle-btn");
 
   Object.assign(toggleBtn.style, {
-    backgroundColor: "green",
+    backgroundColor: "#0f0",
   });
 }
 
@@ -41,7 +43,7 @@ export function showWatcherIsInActive() {
   const toggleBtn = document.querySelector("#qs-toggle-btn");
 
   Object.assign(toggleBtn.style, {
-    backgroundColor: "red",
+    backgroundColor: "#f00",
   });
 }
 
@@ -49,18 +51,16 @@ export function showWatcherIsInActive() {
 
 // Start watching for questions
 export function startWatcher() {
-  console.log("watching for questions...");
+  console.log("watching...");
 
   if (import.meta.env.VITE_LEAN_MODE === "true") {
-    alert("Click OK to start watching for questions");
+    alert("Click OK to start");
   }
 
   let currentQuestion = null;
   let questionCount = 0;
 
   const intervalId = setInterval(async () => {
-    // console.log("watching..");
-
     const time1 = Date.now();
 
     const question = document.querySelectorAll(QUESTION_SELECTOR);
@@ -81,7 +81,7 @@ export function startWatcher() {
       // console.log(questionObj);
 
       // console.log(`processing question ${questionCount + 1}`);
-      console.log("Question:", questionObj.question);
+      console.log("Q:", questionObj.question);
 
       currentQuestion = questionObj.question;
 
@@ -96,11 +96,7 @@ export function startWatcher() {
 
       questionCount++;
 
-      console.log(
-        "Took",
-        (Date.now() - time1) / 1000,
-        `seconds to process question ${questionCount}`,
-      );
+      console.log(`Q${questionCount} took ${(Date.now() - time1) / 1000}s`);
     }
   }, WATCH_INTERVAL);
 
@@ -114,7 +110,8 @@ export function startWatcher() {
 // put question and option data in a clean format
 function getStructuredQuestion(questionElement, optionElements) {
   const questionObj = { question: questionElement[0].textContent.trim() };
-  const letters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+  // const letters = ["A", "B", "C", "D", "E", "F", "G"];
+  const letters = "ABCDEFG".split("");
 
   let optionIndex = 0;
 
@@ -179,7 +176,7 @@ async function getAnswer(questionObj) {
     });
 
     if (!response.ok) {
-      throw new Error(`HTTP error response: ${response.status}`);
+      throw new Error(`Bad response: ${response.status}`);
     }
 
     const data = await response.json();
@@ -187,7 +184,7 @@ async function getAnswer(questionObj) {
 
     return answerObj;
   } catch (err) {
-    console.log("Error fetching response.", err);
+    console.log("Err. No response", err);
     throw err;
   }
 }
@@ -197,11 +194,20 @@ function selectAnswer(questionObj, answerObj) {
   const label = answerObj.optionLabel.toUpperCase();
   const optionElement = questionObj["option" + label].element;
 
-  optionElement.click();
-  optionElement.focus();
+  const start = Date.now();
+  const clicksIntervalId = setInterval(() => {
+    if (Date.now() - start < REPEATED_CLICKS_PERIOD) {
+      optionElement.click();
+      optionElement.focus();
+    } else {
+      clearInterval(clicksIntervalId);
+    }
+  }, REPEATED_CLICKS_INTERVAL);
+
+  addIntervalId(clicksIntervalId);
 
   console.log(
-    `Option ${label} selected with ${answerObj.certainty} certainty`,
+    `Opt ${label} selected`,
     // optionElement,
   );
 }
@@ -213,7 +219,7 @@ async function callWithRetries(func, retries) {
   while (trial <= retries) {
     try {
       if (trial !== 1) {
-        console.log(`Retrying... Trial ${trial}`);
+        console.log(`Retrying.. ${trial}`);
       }
 
       const result = await func();
