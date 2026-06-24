@@ -14,8 +14,10 @@ const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/
 
 const prompt = (questionJSON) =>
   "The following is a multiple choice question presented in JSON format: " +
-  `${questionJSON}. Ignore any newline characters or extra whitespace in the ` +
-  "text within the JSON object. Provide an answer to the question in the following JSON format: " +
+  `${questionJSON}. If no country is mentioned in the question, ` +
+  "assume the question is asked in the context of Nigeria. " +
+  "Ignore any newline characters or extra whitespace in the text within the JSON object. " +
+  "Provide an answer to the question in the following JSON format: " +
   `{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ` +
   "Only provide the JSON in your response.";
 
@@ -176,7 +178,7 @@ async function getAnswer(questionObj) {
     });
 
     if (!response.ok) {
-      throw new Error(`Bad response: ${response.status}`);
+      throw new Error(`Bad res: ${response.status}`);
     }
 
     const data = await response.json();
@@ -184,7 +186,7 @@ async function getAnswer(questionObj) {
 
     return answerObj;
   } catch (err) {
-    console.log("Err. No response", err);
+    console.log("Error.", err);
     throw err;
   }
 }
