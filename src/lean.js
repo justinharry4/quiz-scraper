@@ -1,13 +1,15 @@
 // BOOTSTRAP CONTROL ELEMENTS
 
-import { clearIntervalIds, startWatcher, appendReselectButtons } from "./core";
+import {
+  clearIntervalIds,
+  startWatcher,
+  appendReselectButtons,
+  createEl,
+} from "./core";
 
 export function initializeLeanControls() {
   // top-level container
-  const container = document.createElement("div");
-  container.id = "qs-container";
-
-  Object.assign(container.style, {
+  const container = createEl("div", "qs-container", null, {
     position: "fixed",
     top: "50px",
     right: "50px",
@@ -23,30 +25,32 @@ export function initializeLeanControls() {
   });
 
   // Button to start watching for questions
-  const startWatchButton = document.createElement("button");
-  startWatchButton.id = "qs-watch-btn";
-  startWatchButton.textContent = "Start";
-  startWatchButton.addEventListener("click", startWatcher);
-
-  Object.assign(startWatchButton.style, {
-    backgroundColor: "green",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  const startWatchButton = createEl(
+    "button",
+    "qs-watch-btn",
+    "Start",
+    {
+      backgroundColor: "green",
+      padding: "10px",
+      color: "white",
+      borderRadius: "4px",
+    },
+    startWatcher,
+  );
 
   // Button to stop watching for questions
-  const stopWatchButton = document.createElement("button");
-  stopWatchButton.id = "qs-stop-btn";
-  stopWatchButton.textContent = "Stop";
-  stopWatchButton.addEventListener("click", killWatcher);
-
-  Object.assign(stopWatchButton.style, {
-    backgroundColor: "red",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  const stopWatchButton = createEl(
+    "button",
+    "qs-stop-btn",
+    "Stop",
+    {
+      backgroundColor: "red",
+      padding: "10px",
+      color: "white",
+      borderRadius: "4px",
+    },
+    killWatcher,
+  );
 
   container.appendChild(startWatchButton);
   container.appendChild(stopWatchButton);

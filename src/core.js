@@ -34,23 +34,33 @@ export const clearIntervalIds = () => {
   intervalIds = [];
 };
 
+// FUNCTION REBINDS (OPTIMIZATION TECHNIQUE)
+export const qs = document.querySelector.bind(document);
+const qsa = document.querySelectorAll.bind(document);
+const ce = document.createElement.bind(document);
+
 // UTILITY FUNCTIONS
+export function createEl(tag, id, text, styles, clickHandler) {
+  const el = ce(tag);
+  el.id = id;
+  el.textContent = text;
+  Object.assign(el.style, styles);
+
+  if (clickHandler) {
+    el.addEventListener("click", clickHandler);
+  }
+
+  return el;
+}
+
 // turn floating toggle button green
 function showWatcherIsActive() {
-  const toggleBtn = document.querySelector("#qs-toggle-btn");
-
-  Object.assign(toggleBtn.style, {
-    backgroundColor: "#0f0",
-  });
+  qs("#qs-toggle-btn").style.backgroundColor = "#0f0";
 }
 
 // turn floating toggle button red
 export function showWatcherIsInActive() {
-  const toggleBtn = document.querySelector("#qs-toggle-btn");
-
-  Object.assign(toggleBtn.style, {
-    backgroundColor: "#f00",
-  });
+  qs("#qs-toggle-btn").style.backgroundColor = "#f00";
 }
 
 // CORE QUIZ SCRAPER IMPLEMENTATION
@@ -60,7 +70,7 @@ export function startWatcher() {
   console.log("watching...");
 
   if (import.meta.env.VITE_LEAN_MODE === "true") {
-    alert("Click OK to start");
+    alert("Start");
   }
 
   let currentQuestion = null;
@@ -69,11 +79,8 @@ export function startWatcher() {
   const intervalId = setInterval(async () => {
     const time1 = Date.now();
 
-    const question = document.querySelectorAll(QUESTION_SELECTOR);
-    const options = document.querySelectorAll(OPTIONS_SELECTOR);
-
-    // console.log("q", question);
-    // console.log("o", options);
+    const question = qsa(QUESTION_SELECTOR);
+    const options = qsa(OPTIONS_SELECTOR);
 
     const isQuestionPage = question.length === 1 && options.length >= 2;
 
@@ -242,20 +249,16 @@ async function callWithRetries(func, retries) {
 
 // add option reselect buttons
 export function appendReselectButtons() {
-  const optionsWrapper = document.querySelector(OPTIONS_WRAPPER_SELECTOR);
-  const existingReselect = document.querySelector("#qs-reselect-c");
+  const optionsWrapper = qs(OPTIONS_WRAPPER_SELECTOR);
+  const existingReselect = qs("#qs-reselect-c");
 
   if (!optionsWrapper) return;
 
-  if (existingReselect) {
-    existingReselect.remove();
-  }
+  existingReselect?.remove();
 
   optionsWrapper.style.position = "relative";
 
-  const reselectContainer = document.createElement("div");
-  reselectContainer.id = "qs-reselect-c";
-  Object.assign(reselectContainer.style, {
+  const reselectContainer = createEl("div", "qs-reselect-c", null, {
     position: "absolute",
     top: "0%",
     bottom: "0%",
@@ -267,12 +270,18 @@ export function appendReselectButtons() {
   });
 
   Object.keys(currentOptions).forEach((label) => {
-    const span = document.createElement("span");
-    span.textContent = label;
+    const span = createEl(
+      "span",
+      null,
+      label,
+      {
+        padding: "10px 20px",
+        backgroundColor: "#d422dad6",
+      },
+      reselectOption,
+    );
+
     span.className = "qs-reselect-b";
-    span.style.padding = "10px 20px";
-    span.style.backgroundColor = "#d422dad6";
-    span.addEventListener("click", reselectOption);
 
     reselectContainer.appendChild(span);
   });
@@ -282,15 +291,16 @@ export function appendReselectButtons() {
 
 function reselectOption(e) {
   const label = e.target.textContent;
+  const keys = Object.keys(currentOptions);
 
-  Object.keys(currentOptions).forEach((l) => {
+  keys.forEach((l) => {
     currentOptions[l].disabled = false;
   });
 
   currentOptions[label].click();
   currentOptions[label].focus();
 
-  Object.keys(currentOptions).forEach((l) => {
+  keys.forEach((l) => {
     currentOptions[l].disabled = true;
   });
 }

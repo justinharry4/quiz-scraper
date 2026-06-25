@@ -3,6 +3,8 @@ import {
   startWatcher,
   showWatcherIsInActive,
   appendReselectButtons,
+  createEl,
+  qs,
 } from "./core";
 
 let isControlHidden = false;
@@ -11,22 +13,16 @@ let isControlHidden = false;
 
 export function initializeFullControls() {
   // top-level container
-  const container = document.createElement("div");
-  container.id = "qs-container";
-
-  Object.assign(container.style, {
+  const container = createEl("div", "qs-container", null, {
     position: "fixed",
     top: "50px",
     right: "50px",
     width: "280px",
-    zIndex: "999999999999999",
+    zIndex: "9999999",
   });
 
   // wrapper within main container
-  const wrapper = document.createElement("div");
-  wrapper.id = "qs-controls-wrapper";
-
-  Object.assign(wrapper.style, {
+  const wrapper = createEl("div", "qs-controls-wrapper", null, {
     width: "100%",
     height: "100%",
     display: "flex",
@@ -39,73 +35,79 @@ export function initializeFullControls() {
   });
 
   // Button to start watching for questions
-  const startWatchButton = document.createElement("button");
-  startWatchButton.id = "qs-watch-btn";
-  startWatchButton.textContent = "Start";
-  startWatchButton.addEventListener("click", startWatcher);
-
-  Object.assign(startWatchButton.style, {
-    backgroundColor: "green",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  const startWatchButton = createEl(
+    "button",
+    "qs-watch-btn",
+    "Start",
+    {
+      backgroundColor: "green",
+      padding: "10px",
+      color: "white",
+      borderRadius: "4px",
+    },
+    startWatcher,
+  );
 
   // Button to stop watching for questions
-  const stopWatchButton = document.createElement("button");
-  stopWatchButton.id = "qs-stop-btn";
-  stopWatchButton.textContent = "Stop";
-  stopWatchButton.addEventListener("click", killWatcher);
-
-  Object.assign(stopWatchButton.style, {
-    backgroundColor: "red",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  const stopWatchButton = createEl(
+    "button",
+    "qs-stop-btn",
+    "Stop",
+    {
+      backgroundColor: "red",
+      padding: "10px",
+      color: "white",
+      borderRadius: "4px",
+    },
+    killWatcher,
+  );
 
   // Button to remove controls from DOM
-  const closeButton = document.createElement("button");
-  closeButton.id = "qs-close-btn";
-  closeButton.textContent = "Close";
-  closeButton.addEventListener("click", killWatcherAndClose);
-
-  Object.assign(closeButton.style, {
-    backgroundColor: "orange",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  const closeButton = createEl(
+    "button",
+    "qs-close-btn",
+    "Close",
+    {
+      backgroundColor: "orange",
+      padding: "10px",
+      color: "white",
+      borderRadius: "4px",
+    },
+    killWatcherAndClose,
+  );
 
   // Button to hide controls
-  const hideButton = document.createElement("button");
-  hideButton.id = "qs-hide-btn";
-  hideButton.textContent = "Hide";
-  hideButton.addEventListener("click", toggleControls);
-
-  Object.assign(hideButton.style, {
-    backgroundColor: "blue",
-    padding: "10px",
-    color: "white",
-    borderRadius: "4px",
-  });
+  const hideButton = createEl(
+    "button",
+    "qs-hide-btn",
+    "Hide",
+    {
+      backgroundColor: "blue",
+      padding: "10px",
+      color: "white",
+      borderRadius: "4px",
+    },
+    toggleControls,
+  );
 
   // Button to redisplay hidden controls
-  const toggleButton = document.createElement("button");
-  toggleButton.id = "qs-toggle-btn";
-  toggleButton.addEventListener("click", toggleControls);
-
-  Object.assign(toggleButton.style, {
-    backgroundColor: "red",
-    width: "16px",
-    height: "16px",
-    borderRadius: "8px",
-    padding: "0px",
-    border: "2px solid purple",
-    position: "absolute",
-    bottom: "107%",
-    left: "50%",
-  });
+  const toggleButton = createEl(
+    "button",
+    "qs-toggle-btn",
+    null,
+    {
+      backgroundColor: "red",
+      width: "16px",
+      height: "16px",
+      borderRadius: "8px",
+      padding: "0px",
+      border: "2px solid purple",
+      position: "absolute",
+      bottom: "107%",
+      left: "50%",
+    },
+    toggleControls,
+  );
 
   container.appendChild(wrapper);
   container.appendChild(toggleButton);
@@ -127,8 +129,6 @@ export function initializeFullControls() {
 // EVENT HANDLERS
 // Stop watching for questions
 function killWatcher() {
-  //   intervalIds.forEach((id) => clearInterval(id));
-  //   intervalIds = [];
   clearIntervalIds();
 
   showWatcherIsInActive();
@@ -140,13 +140,13 @@ function killWatcher() {
 function killWatcherAndClose() {
   killWatcher();
 
-  const container = document.querySelector("#qs-container");
+  const container = qs("#qs-container");
   container.remove();
 }
 
 // show/hide controls
 function toggleControls() {
-  const wrapper = document.querySelector("#qs-controls-wrapper");
+  const wrapper = qs("#qs-controls-wrapper");
 
   if (isControlHidden) {
     wrapper.style.display = "flex";
