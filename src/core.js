@@ -5,6 +5,7 @@ const REPEATED_CLICKS_INTERVAL = 500; // 0.5 seconds
 
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
+const OPTIONS_WRAPPER_SELECTOR = import.meta.env.VITE_OPTIONS_WRAPPER_SELECTOR;
 
 const API_CALL_RETRIES = 3;
 
@@ -21,7 +22,10 @@ const prompt = (questionJSON) =>
   `{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ` +
   "Only provide the JSON in your response.";
 
+const LETTERS = "ABCDEFGHIJKL";
+
 let intervalIds = [];
+let currentOptions = {};
 
 const addIntervalId = (id) => intervalIds.push(id);
 
@@ -71,9 +75,7 @@ export function startWatcher() {
     // console.log("q", question);
     // console.log("o", options);
 
-    const isQuestionPage =
-      // question.length === 1 && [2, 3, 4].includes(options.length);
-      question.length === 1 && options.length >= 2;
+    const isQuestionPage = question.length === 1 && options.length >= 2;
 
     const isProcessingQuestion =
       question[0]?.textContent.trim() === currentQuestion;
@@ -112,23 +114,25 @@ export function startWatcher() {
 // put question and option data in a clean format
 function getStructuredQuestion(questionElement, optionElements) {
   const questionObj = { question: questionElement[0].textContent.trim() };
-  // const letters = ["A", "B", "C", "D", "E", "F", "G"];
-  const letters = "ABCDEFG".split("");
 
   let optionIndex = 0;
+  currentOptions = {};
 
   optionElements.forEach((option, index) => {
     const optionText = option.textContent.trim();
 
     if (optionText != "") {
-      questionObj["option" + letters[optionIndex]] = {
+      questionObj["option" + LETTERS[optionIndex]] = {
         text: optionText,
         element: option,
       };
 
+      currentOptions[LETTERS[optionIndex]] = option;
       optionIndex++;
     }
   });
+
+  appendReselectButtons();
 
   return questionObj;
 }
@@ -201,6 +205,10 @@ function selectAnswer(questionObj, answerObj) {
     if (Date.now() - start < REPEATED_CLICKS_PERIOD) {
       optionElement.click();
       optionElement.focus();
+
+      if (!optionElement.disabled) {
+        clearInterval(clicksIntervalId);
+      }
     } else {
       clearInterval(clicksIntervalId);
     }
@@ -230,4 +238,59 @@ async function callWithRetries(func, retries) {
       trial += 1;
     }
   }
+}
+
+// add option reselect buttons
+export function appendReselectButtons() {
+  const optionsWrapper = document.querySelector(OPTIONS_WRAPPER_SELECTOR);
+  const existingReselect = document.querySelector("#qs-reselect-c");
+
+  if (!optionsWrapper) return;
+
+  if (existingReselect) {
+    existingReselect.remove();
+  }
+
+  optionsWrapper.style.position = "relative";
+
+  const reselectContainer = document.createElement("div");
+  reselectContainer.id = "qs-reselect-c";
+  Object.assign(reselectContainer.style, {
+    position: "absolute",
+    top: "0%",
+    bottom: "0%",
+    right: "0%",
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "space-between",
+    opacity: "50%",
+  });
+
+  Object.keys(currentOptions).forEach((label) => {
+    const span = document.createElement("span");
+    span.textContent = label;
+    span.className = "qs-reselect-b";
+    span.style.padding = "10px 20px";
+    span.style.backgroundColor = "#d422dad6";
+    span.addEventListener("click", reselectOption);
+
+    reselectContainer.appendChild(span);
+  });
+
+  optionsWrapper.appendChild(reselectContainer);
+}
+
+function reselectOption(e) {
+  const label = e.target.textContent;
+
+  Object.keys(currentOptions).forEach((l) => {
+    currentOptions[l].disabled = false;
+  });
+
+  currentOptions[label].click();
+  currentOptions[label].focus();
+
+  Object.keys(currentOptions).forEach((l) => {
+    currentOptions[l].disabled = true;
+  });
 }

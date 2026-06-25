@@ -1,6 +1,6 @@
 // BOOTSTRAP CONTROL ELEMENTS
 
-import { clearIntervalIds, startWatcher } from "./core";
+import { clearIntervalIds, startWatcher, appendReselectButtons } from "./core";
 
 export function initializeLeanControls() {
   // top-level container

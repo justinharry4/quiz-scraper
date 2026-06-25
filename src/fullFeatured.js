@@ -1,4 +1,9 @@
-import { clearIntervalIds, startWatcher, showWatcherIsInActive } from "./core";
+import {
+  clearIntervalIds,
+  startWatcher,
+  showWatcherIsInActive,
+  appendReselectButtons,
+} from "./core";
 
 let isControlHidden = false;
 
