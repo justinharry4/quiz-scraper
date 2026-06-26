@@ -1,4 +1,5 @@
 .env
 bookmarklet/
 node_modules/
+src/optimized/
 dist/

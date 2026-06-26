@@ -11,16 +11,20 @@ const API_CALL_RETRIES = 3;
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_MODEL = "gemini-3.1-flash-lite";
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const GEMINI_API_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models/" +
+  GEMINI_MODEL +
+  ":generateContent";
 
 const prompt = (questionJSON) =>
-  "The following is a multiple choice question presented in JSON format: " +
-  `${questionJSON}. If no country is mentioned in the question, ` +
-  "assume the question is asked in the context of Nigeria. " +
-  "Ignore any newline characters or extra whitespace in the text within the JSON object. " +
-  "Provide an answer to the question in the following JSON format: " +
+  `The following is a multiple choice question presented in JSON format: ` +
+  questionJSON +
+  `. If no country is mentioned in the question, ` +
+  `assume the question is asked in the context of Nigeria. ` +
+  `Ignore any newline characters or extra whitespace in the text within the JSON object. ` +
+  `Provide an answer to the question in the following JSON format: ` +
   `{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ` +
-  "Only provide the JSON in your response.";
+  `Only provide the JSON in your response.`;
 
 const LETTERS = "ABCDEFGHIJKL";
 
@@ -107,7 +111,9 @@ export function startWatcher() {
 
       questionCount++;
 
-      console.log(`Q${questionCount} took ${(Date.now() - time1) / 1000}s`);
+      console.log(
+        "Q" + questionCount + " took " + (Date.now() - time1) / 1000 + "s",
+      );
     }
   }, WATCH_INTERVAL);
 
@@ -116,6 +122,8 @@ export function startWatcher() {
   }
 
   addIntervalId(intervalId);
+
+  testCode();
 }
 
 // put question and option data in a clean format
@@ -139,7 +147,9 @@ function getStructuredQuestion(questionElement, optionElements) {
     }
   });
 
-  appendReselectButtons();
+  if (import.meta.env.VITE_RESELECT_BUTTONS === "true") {
+    appendReselectButtons();
+  }
 
   return questionObj;
 }
@@ -189,7 +199,7 @@ async function getAnswer(questionObj) {
     });
 
     if (!response.ok) {
-      throw new Error(`Bad res: ${response.status}`);
+      throw new Error("Bad res: " + response.status);
     }
 
     const data = await response.json();
@@ -224,7 +234,7 @@ function selectAnswer(questionObj, answerObj) {
   addIntervalId(clicksIntervalId);
 
   console.log(
-    `Opt ${label} selected`,
+    "Opt " + label + " selected",
     // optionElement,
   );
 }
@@ -236,7 +246,7 @@ async function callWithRetries(func, retries) {
   while (trial <= retries) {
     try {
       if (trial !== 1) {
-        console.log(`Retrying.. ${trial}`);
+        console.log("Retrying.. " + trial);
       }
 
       const result = await func();

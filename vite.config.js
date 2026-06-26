@@ -12,5 +12,11 @@ export default defineConfig({
         codeSplitting: true,
       },
     },
+    // minify: "terser",
+    // terserOptions: {
+    //   format: {
+    //     quote_style: 3,
+    //   },
+    // },
   },
 });
