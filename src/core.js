@@ -2,6 +2,7 @@
 const WATCH_INTERVAL = 500; // 0.5 seconds
 const REPEATED_CLICKS_PERIOD = 1000 * 10; // 10 seconds
 const REPEATED_CLICKS_INTERVAL = 500; // 0.5 seconds
+const CLICK_DELAY = 1000 * 2.2; // 2.5 seconds
 
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
@@ -122,8 +123,6 @@ export function startWatcher() {
   }
 
   addIntervalId(intervalId);
-
-  testCode();
 }
 
 // put question and option data in a clean format
@@ -220,8 +219,15 @@ function selectAnswer(questionObj, answerObj) {
   const start = Date.now();
   const clicksIntervalId = setInterval(() => {
     if (Date.now() - start < REPEATED_CLICKS_PERIOD) {
-      optionElement.click();
-      optionElement.focus();
+      // optionElement.click();
+      // optionElement.focus();
+
+      setTimeout(() => {
+        optionElement.click();
+        optionElement.focus();
+
+        console.log("Delayed Click!");
+      }, CLICK_DELAY);
 
       if (!optionElement.disabled) {
         clearInterval(clicksIntervalId);
