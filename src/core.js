@@ -2,7 +2,7 @@
 const WATCH_INTERVAL = 500; // 0.5 seconds
 const REPEATED_CLICKS_PERIOD = 1000 * 10; // 10 seconds
 const REPEATED_CLICKS_INTERVAL = 500; // 0.5 seconds
-const CLICK_DELAY = 1000 * 2.2; // 2.5 seconds
+const CLICK_DELAY = 1000 * 1.3; // 1.3 seconds
 
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
