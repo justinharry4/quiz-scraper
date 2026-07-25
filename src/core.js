@@ -1,8 +1,8 @@
 // CONFIG VARIABLES
-const WATCH_INTERVAL = 500; // 0.5 seconds
-const REPEATED_CLICKS_PERIOD = 1000 * 10; // 10 seconds
-const REPEATED_CLICKS_INTERVAL = 500; // 0.5 seconds
-const CLICK_DELAY = 1000 * 1.3; // 1.3 seconds
+const WATCH_INTERVAL = 500; // 0.5 seconds. (How often to check for new questions)
+const REPEATED_CLICKS_PERIOD = 1000 * 10; // 10 seconds. (how long before we stop clicking the selected option)
+const REPEATED_CLICKS_INTERVAL = 0; // 0 seconds. (How often to click the selected option within the REPEATED_CLICKS_PERIOD)
+const CLICK_DELAY = 1000 * 0; // 0 seconds. (Delay before clicking the selected option)
 
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
@@ -11,7 +11,7 @@ const OPTIONS_WRAPPER_SELECTOR = import.meta.env.VITE_OPTIONS_WRAPPER_SELECTOR;
 const API_CALL_RETRIES = 3;
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
-const GEMINI_MODEL = "gemini-3.1-flash-lite";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_API_URL =
   "https://generativelanguage.googleapis.com/v1beta/models/" +
   GEMINI_MODEL +
@@ -20,12 +20,26 @@ const GEMINI_API_URL =
 const prompt = (questionJSON) =>
   `The following is a multiple choice question presented in JSON format: ` +
   questionJSON +
-  `. If no country is mentioned in the question, ` +
-  `assume the question is asked in the context of Nigeria. ` +
+  // `. If no country is mentioned in the question, ` +
+  // `assume the question is asked in the context of Nigeria. ` +
   `Ignore any newline characters or extra whitespace in the text within the JSON object. ` +
-  `Provide an answer to the question in the following JSON format: ` +
-  `{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ` +
-  `Only provide the JSON in your response.`;
+  `Provide an answer to the question in JSON format.`;
+// `Provide an answer to the question in the following JSON format: ` +
+// `{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ` +
+// `Only provide the JSON in your response.`;
+
+const constraints =
+  "You are a specialized speed trivia engine centered strictly on Nigerian culture, history, geography, lifestyle, and more" +
+  "CRITICAL CONSTRAINTS:\n" +
+  "1. Every answer, reference, and cultural context must be evaluated through a strictly Nigerian lens.\n" +
+  "2. If a question contains ambiguous terms that have different meanings globally versus in Nigeria (e.g., 'NEPA', 'danfo', 'sharp-sharp', 'flex'), interpret them exclusively via Nigerian slang, colloquialisms, or local historical context.\n" +
+  "3. If a multiple-choice question or query involves a location, institution, or historical event, evaluate it based on Nigerian realities (e.g., cities, landmarks, and traditions unique to Nigeria).\n" +
+  "4. If a question is entirely outside Nigerian context or has no valid Nigerian interpretation, you can answer it like a general question\n" +
+  "OUTPUT FORMAT:\n" +
+  "Must strictly be in the following JSON format:" +
+  '{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}\n' +
+  "The string value for the 'optionLabel' field must be a single character like 'A', 'B', 'C', or 'D'.\n" +
+  "Only provide the JSON in your response. No additional text or commentary is allowed.";
 
 const LETTERS = "ABCDEFGHIJKL";
 
@@ -184,6 +198,13 @@ async function getAnswer(questionObj) {
         },
         required: ["optionLabel", "optionText", "certainty"],
       },
+      temperature: 0.0,
+      thinkingConfig: {
+        thinkingLevel: "LOW",
+      },
+    },
+    systemInstruction: {
+      parts: [{ text: constraints }],
     },
   };
 
@@ -221,6 +242,8 @@ function selectAnswer(questionObj, answerObj) {
     if (Date.now() - start < REPEATED_CLICKS_PERIOD) {
       // optionElement.click();
       // optionElement.focus();
+
+      // console.log("(un)Delayed Click!");
 
       setTimeout(() => {
         optionElement.click();
