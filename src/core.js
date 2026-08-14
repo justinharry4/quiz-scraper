@@ -9,6 +9,7 @@ const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
 const OPTIONS_WRAPPER_SELECTOR = import.meta.env.VITE_OPTIONS_WRAPPER_SELECTOR;
 
 const API_CALL_RETRIES = 3;
+const MAX_TOKENS = 500;
 
 const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY;
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
@@ -17,7 +18,15 @@ const GEMINI_API_URL =
   GEMINI_MODEL +
   ":generateContent";
 
+const GROQ_API_KEY = import.meta.env.VITE_GROQ_API_KEY;
+const GROQ_MODEL = "openai/gpt-oss-120b";
+const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
+
+// const LLM_PROVIDER = "GEMINI";
+const LLM_PROVIDER = "GROQ";
+
 const prompt = (questionJSON) =>
+  constraints +
   `The following is a multiple choice question presented in JSON format: ` +
   questionJSON +
   // `. If no country is mentioned in the question, ` +
@@ -30,21 +39,29 @@ const prompt = (questionJSON) =>
 
 const constraints =
   "You are a specialized speed trivia engine centered strictly on Nigerian culture, history, geography, lifestyle, and more" +
-  "CRITICAL CONSTRAINTS:\n" +
-  "1. Every answer, reference, and cultural context must be evaluated through a strictly Nigerian lens.\n" +
-  "2. If a question contains ambiguous terms that have different meanings globally versus in Nigeria (e.g., 'NEPA', 'danfo', 'sharp-sharp', 'flex'), interpret them exclusively via Nigerian slang, colloquialisms, or local historical context.\n" +
-  "3. If a multiple-choice question or query involves a location, institution, or historical event, evaluate it based on Nigerian realities (e.g., cities, landmarks, and traditions unique to Nigeria).\n" +
-  "4. If a question is entirely outside Nigerian context or has no valid Nigerian interpretation, you can answer it like a general question\n" +
-  "OUTPUT FORMAT:\n" +
+  "CRITICAL CONSTRAINTS:" +
+  "1. Every answer, reference, and cultural context must be evaluated through a strictly Nigerian lens." +
+  "2. If a question contains ambiguous terms that have different meanings globally versus in Nigeria (e.g., 'NEPA', 'danfo', 'sharp-sharp', 'flex'), interpret them exclusively via Nigerian slang, colloquialisms, or local historical context." +
+  "3. If a multiple-choice question or query involves a location, institution, or historical event, evaluate it based on Nigerian realities (e.g., cities, landmarks, and traditions unique to Nigeria)." +
+  "4. If a question is entirely outside Nigerian context or has no valid Nigerian interpretation, you can answer it like a general question" +
+  "OUTPUT FORMAT:" +
   "Must strictly be in the following JSON format:" +
-  '{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}\n' +
-  "The string value for the 'optionLabel' field must be a single character like 'A', 'B', 'C', or 'D'.\n" +
+  '{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}' +
+  "The string value for the 'optionLabel' field must be a single character like 'A', 'B', 'C', or 'D'." +
   "Only provide the JSON in your response. No additional text or commentary is allowed.";
 
 const LETTERS = "ABCDEFGHIJKL";
 
 let intervalIds = [];
 let currentOptions = {};
+
+let answerTimes = [];
+
+const logAvgAnswerTime = () => {
+  const totalTime = answerTimes.reduce((prev, current) => prev + current, 0);
+  const avg = totalTime / answerTimes.length;
+  console.log("Current average answering time: " + avg + "s");
+};
 
 const addIntervalId = (id) => intervalIds.push(id);
 
@@ -125,10 +142,11 @@ export function startWatcher() {
       }
 
       questionCount++;
+      const secondsTaken = (Date.now() - time1) / 1000;
+      console.log("Q" + questionCount + " took " + secondsTaken + "s");
 
-      console.log(
-        "Q" + questionCount + " took " + (Date.now() - time1) / 1000 + "s",
-      );
+      // answerTimes.push(secondsTaken);
+      // logAvgAnswerTime();
     }
   }, WATCH_INTERVAL);
 
@@ -176,45 +194,46 @@ async function getAnswer(questionObj) {
     }
   });
 
-  const url = GEMINI_API_URL;
-  const requestBody = {
-    contents: [
-      {
-        parts: [
-          {
-            text: prompt(JSON.stringify(simpleQuestionObj)),
-          },
-        ],
-      },
-    ],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: {
-        type: "object",
-        properties: {
-          optionLabel: { type: "string" },
-          optionText: { type: "string" },
-          certainty: { type: "string" },
-        },
-        required: ["optionLabel", "optionText", "certainty"],
-      },
-      temperature: 0.0,
-      thinkingConfig: {
-        thinkingLevel: "LOW",
-      },
-    },
-    systemInstruction: {
-      parts: [{ text: constraints }],
-    },
-  };
+  // const url = GEMINI_API_URL;
+  // const requestBody = {
+  //   contents: [
+  //     {
+  //       parts: [
+  //         {
+  //           text: prompt(JSON.stringify(simpleQuestionObj)),
+  //         },
+  //       ],
+  //     },
+  //   ],
+  //   generationConfig: {
+  //     responseMimeType: "application/json",
+  //     responseSchema: {
+  //       type: "object",
+  //       properties: {
+  //         optionLabel: { type: "string" },
+  //         optionText: { type: "string" },
+  //         certainty: { type: "string" },
+  //       },
+  //       required: ["optionLabel", "optionText", "certainty"],
+  //     },
+  //     temperature: 0.0,
+  //     thinkingConfig: {
+  //       thinkingLevel: "LOW",
+  //     },
+  //   },
+  //   systemInstruction: {
+  //     parts: [{ text: constraints }],
+  //   },
+  // };
+
+  const url = LLM_PROVIDER === "GEMINI" ? GEMINI_API_URL : GROQ_API_URL;
+  const requestBody = getRequestBody(simpleQuestionObj);
+  const requestHeaders = getRequestHeaders();
 
   try {
     const response = await fetch(url, {
       method: "POST",
-      headers: {
-        "x-goog-api-key": GEMINI_API_KEY,
-        "Content-Type": "application/json",
-      },
+      headers: requestHeaders,
       body: JSON.stringify(requestBody),
     });
 
@@ -223,12 +242,100 @@ async function getAnswer(questionObj) {
     }
 
     const data = await response.json();
-    const answerObj = JSON.parse(data.candidates[0].content.parts[0].text);
+    const answerObj = parseResponse(data);
 
     return answerObj;
   } catch (err) {
     console.log("Error.", err);
     throw err;
+  }
+}
+
+function getRequestBody(simpleQuestionObj) {
+  const llmResponseSchema = {
+    type: "object",
+    properties: {
+      optionLabel: { type: "string" },
+      optionText: { type: "string" },
+      certainty: { type: "string" },
+    },
+    required: ["optionLabel", "optionText", "certainty"],
+    // additionalProperties: false,
+  };
+
+  const promptStr = prompt(JSON.stringify(simpleQuestionObj));
+
+  let body;
+  if (LLM_PROVIDER === "GEMINI") {
+    body = {
+      contents: [
+        {
+          parts: [
+            {
+              text: promptStr,
+            },
+          ],
+        },
+      ],
+      generationConfig: {
+        responseMimeType: "application/json",
+        responseSchema: llmResponseSchema,
+        temperature: 0.0,
+        thinkingConfig: {
+          thinkingLevel: "MINIMAL",
+        },
+      },
+      // systemInstruction: {
+      //   parts: [{ text: constraints }],
+      // },
+    };
+  } else if (LLM_PROVIDER === "GROQ") {
+    llmResponseSchema.additionalProperties = false;
+
+    body = {
+      model: GROQ_MODEL,
+      temperature: 0,
+      // max_tokens: 500,
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "question_response",
+          strict: true,
+          schema: llmResponseSchema,
+        },
+      },
+      messages: [
+        // { role: "system", content: constraints },
+        { role: "user", content: promptStr },
+      ],
+    };
+  }
+
+  return body;
+}
+
+function getRequestHeaders() {
+  let headers;
+
+  if (LLM_PROVIDER === "GEMINI") {
+    headers = {
+      "x-goog-api-key": GEMINI_API_KEY,
+      "Content-Type": "application/json",
+    };
+  } else if (LLM_PROVIDER === "GROQ") {
+    headers = {
+      Authorization: `Bearer ${GROQ_API_KEY}`,
+      "Content-Type": "application/json",
+    };
+  }
+  return headers;
+}
+
+function parseResponse(data) {
+  if (LLM_PROVIDER === "GEMINI") {
+    return JSON.parse(data.candidates[0].content.parts[0].text);
+  } else if (LLM_PROVIDER === "GROQ") {
+    return JSON.parse(data.choices[0].message.content);
   }
 }
 
