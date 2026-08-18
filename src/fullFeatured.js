@@ -5,6 +5,7 @@ import {
   appendReselectButtons,
   createEl,
   qs,
+  resetAnsweredCount,
 } from "./core";
 
 let isControlHidden = false;
@@ -133,6 +134,8 @@ function killWatcher() {
 
   showWatcherIsInActive();
 
+  resetAnsweredCount();
+
   console.log("Watch ended");
 }
 
@@ -155,4 +158,7 @@ function toggleControls() {
   }
 
   isControlHidden = !isControlHidden;
+
+  // console.log("In Show/Hide live");
+  // fetch("https://reqres.in/api/session/active");
 }

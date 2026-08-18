@@ -2,7 +2,10 @@
 const WATCH_INTERVAL = 500; // 0.5 seconds. (How often to check for new questions)
 const REPEATED_CLICKS_PERIOD = 1000 * 10; // 10 seconds. (how long before we stop clicking the selected option)
 const REPEATED_CLICKS_INTERVAL = 0; // 0 seconds. (How often to click the selected option within the REPEATED_CLICKS_PERIOD)
-const CLICK_DELAY = 1000 * 0; // 0 seconds. (Delay before clicking the selected option)
+const DEFAULT_CLICK_DELAY = 1000 * 0; // 0 seconds. (Delay before clicking the selected option)
+const QUICK_ANSWER_CLICK_DELAY = 800; // 0.8 seconds. (Delay before clicking the selected option when using quick answer mode)
+const BULK_ANSWERS_DELAY = 2000; // 2 seconds. (Delay between API requests for getting bulk answers)
+const TARGET_DATA_WATCH_INTERVAL = 200; // 0.2 seconds. (How often to check for the target data div)
 
 const QUESTION_SELECTOR = import.meta.env.VITE_QUESTION_SELECTOR;
 const OPTIONS_SELECTOR = import.meta.env.VITE_OPTIONS_SELECTOR;
@@ -23,51 +26,73 @@ const GROQ_MODEL = "openai/gpt-oss-120b";
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 // const LLM_PROVIDER = "GEMINI";
-const LLM_PROVIDER = "GROQ";
+// const LLM_PROVIDER = "GROQ";
+const LLM_PROVIDER_SINGLE = "GEMINI";
+const LLM_PROVIDER_BULK = "GROQ";
 
-const prompt = (questionJSON) =>
+const constraints =
+  "You are a specialized speed trivia engine centered strictly on Nigerian culture, history, geography, lifestyle, and more. " +
+  "CRITICAL CONSTRAINTS:" +
+  "1. Every answer, reference, and cultural context must be evaluated through a strictly Nigerian lens. " +
+  "2. If a question contains ambiguous terms that have different meanings globally versus in Nigeria (e.g., 'NEPA', 'danfo', 'sharp-sharp', 'flex'), interpret them exclusively via Nigerian slang, colloquialisms, or local historical context. " +
+  "3. If a multiple-choice question or query involves a location, institution, or historical event, evaluate it based on Nigerian realities (e.g., cities, landmarks, and traditions unique to Nigeria). " +
+  "4. If a question is entirely outside Nigerian context or has no valid Nigerian interpretation, you can answer it like a general question. " +
+  "OUTPUT FORMAT: " +
+  "Must strictly be in the following JSON format: " +
+  '{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ' +
+  "The string value for the 'optionLabel' field must be a single character like 'A', 'B', 'C', or 'D'. " +
+  "Only provide the JSON in your response. No additional text or commentary is allowed. ";
+
+const singleQuestionPrompt = (questionJSON) =>
   constraints +
   `The following is a multiple choice question presented in JSON format: ` +
   questionJSON +
-  // `. If no country is mentioned in the question, ` +
-  // `assume the question is asked in the context of Nigeria. ` +
   `Ignore any newline characters or extra whitespace in the text within the JSON object. ` +
   `Provide an answer to the question in JSON format.`;
-// `Provide an answer to the question in the following JSON format: ` +
-// `{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}. ` +
-// `Only provide the JSON in your response.`;
 
-const constraints =
-  "You are a specialized speed trivia engine centered strictly on Nigerian culture, history, geography, lifestyle, and more" +
-  "CRITICAL CONSTRAINTS:" +
-  "1. Every answer, reference, and cultural context must be evaluated through a strictly Nigerian lens." +
-  "2. If a question contains ambiguous terms that have different meanings globally versus in Nigeria (e.g., 'NEPA', 'danfo', 'sharp-sharp', 'flex'), interpret them exclusively via Nigerian slang, colloquialisms, or local historical context." +
-  "3. If a multiple-choice question or query involves a location, institution, or historical event, evaluate it based on Nigerian realities (e.g., cities, landmarks, and traditions unique to Nigeria)." +
-  "4. If a question is entirely outside Nigerian context or has no valid Nigerian interpretation, you can answer it like a general question" +
-  "OUTPUT FORMAT:" +
-  "Must strictly be in the following JSON format:" +
-  '{"optionLabel": "A/B/C", "optionText": "text of the option", "certainty": "high/medium/low"}' +
-  "The string value for the 'optionLabel' field must be a single character like 'A', 'B', 'C', or 'D'." +
-  "Only provide the JSON in your response. No additional text or commentary is allowed.";
+// const bulkQuestionPrompt = (questionListJSON) =>
+//   "You are a specialized speed trivia engine centered strictly on Nigerian culture, history, geography, lifestyle, and more" +
+//   "CRITICAL CONSTRAINTS:" +
+//   "1. Every answer, reference, and cultural context must be evaluated through a strictly Nigerian lens." +
+//   "2. If a question contains ambiguous terms that have different meanings globally versus in Nigeria (e.g., 'NEPA', 'danfo', 'sharp-sharp', 'flex'), interpret them exclusively via Nigerian slang, colloquialisms, or local historical context." +
+//   "3. If a multiple-choice question or query involves a location, institution, or historical event, evaluate it based on Nigerian realities (e.g., cities, landmarks, and traditions unique to Nigeria)." +
+//   "4. If a question is entirely outside Nigerian context or has no valid Nigerian interpretation, you can answer it like a general question" +
+//   "OUTPUT FORMAT:" +
+//   "Must strictly be in the following JSON list format:" +
+//   '[{questionNumber: "1/2/3", "optionLabel": "A/B/C", "certainty": "high/medium/low"}, ...]' +
+//   "The string value for the 'optionLabel' field must be a single character like 'A', 'B', 'C', or 'D'." +
+//   "Only provide the JSON in your response. No additional text or commentary is allowed." +
+//   "The JSON response should be condensed with no newline, tab, or extra whitespace characters." +
+//   `The following is a list of multiple choice questions presented in JSON format: ` +
+//   questionListJSON +
+//   `Ignore any newline characters or extra whitespace in the text within the JSON object. ` +
+//   `Provide an answer to the question in the JSON format decribed above.`;
 
 const LETTERS = "ABCDEFGHIJKL";
 
 let intervalIds = [];
 let currentOptions = {};
 
-let answerTimes = [];
+let answersData = [];
+let answeredCount = 0;
 
-const logAvgAnswerTime = () => {
-  const totalTime = answerTimes.reduce((prev, current) => prev + current, 0);
-  const avg = totalTime / answerTimes.length;
-  console.log("Current average answering time: " + avg + "s");
-};
+// let answerTimes = [];
+
+// const logAvgAnswerTime = () => {
+//   const totalTime = answerTimes.reduce((prev, current) => prev + current, 0);
+//   const avg = totalTime / answerTimes.length;
+//   console.log("Current average answering time: " + avg + "s");
+// };
 
 const addIntervalId = (id) => intervalIds.push(id);
 
 export const clearIntervalIds = () => {
   intervalIds.forEach((id) => clearInterval(id));
   intervalIds = [];
+};
+
+export const resetAnsweredCount = () => {
+  answeredCount = 0;
 };
 
 // FUNCTION REBINDS (OPTIMIZATION TECHNIQUE)
@@ -109,6 +134,28 @@ export function startWatcher() {
     alert("Start");
   }
 
+  const targetWatcherId = setInterval(() => {
+    const targetDiv = qs("#qs-target-json-res");
+
+    if (targetDiv) {
+      const responseBody = JSON.parse(targetDiv.textContent);
+      const rawQuestionData = responseBody.questions.map((q, idx) => ({
+        questionNumber: idx + 1,
+        questionText: q.text,
+        options: q.options,
+      }));
+
+      const cleanQuestionData = structureSniffedQuestionData(rawQuestionData);
+
+      callWithRetries(
+        () => getBulkAnswers(cleanQuestionData),
+        API_CALL_RETRIES,
+      );
+
+      clearInterval(targetWatcherId);
+    }
+  }, TARGET_DATA_WATCH_INTERVAL);
+
   let currentQuestion = null;
   let questionCount = 0;
 
@@ -125,21 +172,29 @@ export function startWatcher() {
 
     if (isQuestionPage && !isProcessingQuestion) {
       const questionObj = getStructuredQuestion(question, options);
-      // console.log(questionObj);
 
-      // console.log(`processing question ${questionCount + 1}`);
       console.log("Q:", questionObj.question);
 
       currentQuestion = questionObj.question;
 
-      const answerObj = await callWithRetries(
-        () => getAnswer(questionObj),
-        API_CALL_RETRIES,
-      );
+      let answerObj = getQuickAnswer();
+      const clickDelay = answerObj
+        ? QUICK_ANSWER_CLICK_DELAY
+        : DEFAULT_CLICK_DELAY;
+
+      if (!answerObj) {
+        console.log("No quick answer found. Calling LLM API...");
+        answerObj = await callWithRetries(
+          () => getAnswer(questionObj),
+          API_CALL_RETRIES,
+        );
+      }
 
       if (answerObj) {
-        selectAnswer(questionObj, answerObj);
+        selectAnswer(questionObj, answerObj, clickDelay);
       }
+
+      answeredCount++; // main global count of answered questions
 
       questionCount++;
       const secondsTaken = (Date.now() - time1) / 1000;
@@ -154,7 +209,103 @@ export function startWatcher() {
     showWatcherIsActive();
   }
 
+  addIntervalId(targetWatcherId);
   addIntervalId(intervalId);
+}
+
+// get Quick Answer
+function getQuickAnswer() {
+  if (answersData.length === 0) return false;
+
+  try {
+    const questionIdx = answeredCount + 1;
+
+    const answerObj = answersData.find(
+      (answeredQuestion) =>
+        Number(answeredQuestion.questionNumber) === questionIdx,
+    );
+    // console.log("answerObj", answerObj, "questionIdx", questionIdx);
+    if (answerObj.optionLabel) {
+      console.log("Quick Answer selected:", answerObj.optionLabel);
+
+      return answerObj;
+    }
+  } catch (err) {
+    console.log("Error in getQuickAnswer", err);
+    return false;
+  }
+}
+
+// put sniffed question data in clean AI-friendly json format
+function structureSniffedQuestionData(rawData) {
+  const promptReadyData = rawData.map((q, idx) => {
+    const question = {
+      questionNumber: q.questionNumber,
+      question: q.questionText,
+    };
+
+    q.options.forEach((option, idx) => {
+      question["option" + LETTERS[idx]] = option;
+    });
+
+    return question;
+  });
+
+  return promptReadyData;
+}
+
+// get bulk answers
+async function getBulkAnswers(cleanQuestionData) {
+  const url = LLM_PROVIDER_BULK === "GEMINI" ? GEMINI_API_URL : GROQ_API_URL;
+
+  let time = Date.now();
+  let questionNumber = 1;
+  for (let question of cleanQuestionData) {
+    const requestBody = getRequestBody(
+      () => singleQuestionPrompt(JSON.stringify(question)),
+      LLM_PROVIDER_BULK,
+    );
+    const requestHeaders = getRequestHeaders(LLM_PROVIDER_BULK);
+
+    const singleTime = Date.now();
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: requestHeaders,
+        body: JSON.stringify(requestBody),
+      });
+
+      if (!response.ok) {
+        throw new Error("Bad bulk res: " + response.status);
+      }
+
+      const data = await response.json();
+      const answerObj = parseResponse(data, LLM_PROVIDER_BULK);
+
+      console.log(
+        "Single question took " + (Date.now() - singleTime) / 1000 + "s",
+      );
+
+      if (answerObj.optionLabel && answerObj.optionText) {
+        answerObj.questionNumber = questionNumber;
+        answersData.push(answerObj);
+
+        console.log("answers data updated", answersData);
+
+        questionNumber++;
+
+        await new Promise((resolve, reject) =>
+          setTimeout(() => resolve(), BULK_ANSWERS_DELAY),
+        );
+      } else {
+        throw new Error("malformed LLM response");
+      }
+    } catch (err) {
+      console.log("Error in bulk req", err);
+      // throw err;
+    }
+  }
+  console.log("Bulk answers completed in " + (Date.now() - time) / 1000 + "s");
 }
 
 // put question and option data in a clean format
@@ -194,41 +345,12 @@ async function getAnswer(questionObj) {
     }
   });
 
-  // const url = GEMINI_API_URL;
-  // const requestBody = {
-  //   contents: [
-  //     {
-  //       parts: [
-  //         {
-  //           text: prompt(JSON.stringify(simpleQuestionObj)),
-  //         },
-  //       ],
-  //     },
-  //   ],
-  //   generationConfig: {
-  //     responseMimeType: "application/json",
-  //     responseSchema: {
-  //       type: "object",
-  //       properties: {
-  //         optionLabel: { type: "string" },
-  //         optionText: { type: "string" },
-  //         certainty: { type: "string" },
-  //       },
-  //       required: ["optionLabel", "optionText", "certainty"],
-  //     },
-  //     temperature: 0.0,
-  //     thinkingConfig: {
-  //       thinkingLevel: "LOW",
-  //     },
-  //   },
-  //   systemInstruction: {
-  //     parts: [{ text: constraints }],
-  //   },
-  // };
-
-  const url = LLM_PROVIDER === "GEMINI" ? GEMINI_API_URL : GROQ_API_URL;
-  const requestBody = getRequestBody(simpleQuestionObj);
-  const requestHeaders = getRequestHeaders();
+  const url = LLM_PROVIDER_SINGLE === "GEMINI" ? GEMINI_API_URL : GROQ_API_URL;
+  const requestBody = getRequestBody(
+    () => singleQuestionPrompt(JSON.stringify(simpleQuestionObj)),
+    LLM_PROVIDER_SINGLE,
+  );
+  const requestHeaders = getRequestHeaders(LLM_PROVIDER_SINGLE);
 
   try {
     const response = await fetch(url, {
@@ -242,7 +364,7 @@ async function getAnswer(questionObj) {
     }
 
     const data = await response.json();
-    const answerObj = parseResponse(data);
+    const answerObj = parseResponse(data, LLM_PROVIDER_SINGLE);
 
     return answerObj;
   } catch (err) {
@@ -251,7 +373,7 @@ async function getAnswer(questionObj) {
   }
 }
 
-function getRequestBody(simpleQuestionObj) {
+function getRequestBody(promptFn, model) {
   const llmResponseSchema = {
     type: "object",
     properties: {
@@ -263,10 +385,11 @@ function getRequestBody(simpleQuestionObj) {
     // additionalProperties: false,
   };
 
-  const promptStr = prompt(JSON.stringify(simpleQuestionObj));
+  // const promptStr = prompt(JSON.stringify(simpleQuestionObj));
+  const promptStr = promptFn();
 
   let body;
-  if (LLM_PROVIDER === "GEMINI") {
+  if (model === "GEMINI") {
     body = {
       contents: [
         {
@@ -282,14 +405,14 @@ function getRequestBody(simpleQuestionObj) {
         responseSchema: llmResponseSchema,
         temperature: 0.0,
         thinkingConfig: {
-          thinkingLevel: "MINIMAL",
+          thinkingLevel: "LOW",
         },
       },
       // systemInstruction: {
       //   parts: [{ text: constraints }],
       // },
     };
-  } else if (LLM_PROVIDER === "GROQ") {
+  } else if (model === "GROQ") {
     llmResponseSchema.additionalProperties = false;
 
     body = {
@@ -314,15 +437,15 @@ function getRequestBody(simpleQuestionObj) {
   return body;
 }
 
-function getRequestHeaders() {
+function getRequestHeaders(model) {
   let headers;
 
-  if (LLM_PROVIDER === "GEMINI") {
+  if (model === "GEMINI") {
     headers = {
       "x-goog-api-key": GEMINI_API_KEY,
       "Content-Type": "application/json",
     };
-  } else if (LLM_PROVIDER === "GROQ") {
+  } else if (model === "GROQ") {
     headers = {
       Authorization: `Bearer ${GROQ_API_KEY}`,
       "Content-Type": "application/json",
@@ -331,16 +454,16 @@ function getRequestHeaders() {
   return headers;
 }
 
-function parseResponse(data) {
-  if (LLM_PROVIDER === "GEMINI") {
+function parseResponse(data, model) {
+  if (model === "GEMINI") {
     return JSON.parse(data.candidates[0].content.parts[0].text);
-  } else if (LLM_PROVIDER === "GROQ") {
+  } else if (model === "GROQ") {
     return JSON.parse(data.choices[0].message.content);
   }
 }
 
 // select correct option in DOM
-function selectAnswer(questionObj, answerObj) {
+function selectAnswer(questionObj, answerObj, delay = DEFAULT_CLICK_DELAY) {
   const label = answerObj.optionLabel.toUpperCase();
   const optionElement = questionObj["option" + label].element;
 
@@ -356,8 +479,8 @@ function selectAnswer(questionObj, answerObj) {
         optionElement.click();
         optionElement.focus();
 
-        console.log("Delayed Click!");
-      }, CLICK_DELAY);
+        console.log("Delayed Click!", (Date.now() - start) / 1000 + "s");
+      }, delay);
 
       if (!optionElement.disabled) {
         clearInterval(clicksIntervalId);

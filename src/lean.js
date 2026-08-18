@@ -5,6 +5,7 @@ import {
   startWatcher,
   appendReselectButtons,
   createEl,
+  resetAnsweredCount,
 } from "./core";
 
 export function initializeLeanControls() {
@@ -68,6 +69,8 @@ export function initializeLeanControls() {
 // Stop watching for questions
 function killWatcher() {
   clearIntervalIds();
+
+  resetAnsweredCount();
 
   alert("Watch Ended");
 
