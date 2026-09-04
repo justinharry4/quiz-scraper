@@ -2,23 +2,7 @@ import { initializeFullControls } from "./fullFeatured";
 import { initializeLeanControls } from "./lean";
 
 // TESTING DATA
-// const quizData = {
-//   resultId: 1,
-//   questions: [
-//     {
-//       id: "food-001",
-//       category: "food",
-//       text: "Akara are deep-fried balls made mainly from?",
-//       options: [
-//         "Rice flour",
-//         "Blacked-eyed pea batter",
-//         "Cornmeal only",
-//         "Yam only",
-//       ],
-//       correctIndex: 1,
-//       source: "04_food_jollof_suya_naija_uk.csv",
-//       topic: "food",
-//     },
+
 //     {
 //       id: "food-002",
 //       category: "food",
@@ -199,6 +183,127 @@ import { initializeLeanControls } from "./lean";
 // };
 // console.log("quizData", quizData);
 
+//  const quizData = {
+//     resultId: 1,
+//     questions: [
+//       {
+//         id: "food-001",
+//         category: "food",
+//         text: "Akara are deep-fried balls made mainly from?",
+//         options: [
+//           "Rice flour",
+//           "Blacked-eyed pea batter",
+//           "Cornmeal only",
+//           "Yam only",
+//         ],
+//         correctIndex: 1,
+//         source: "04_food_jollof_suya_naija_uk.csv",
+//         topic: "food",
+//         index: 0,
+//       },
+//       {
+//         id: "food-002",
+//         category: "food",
+//         text: "Cheeky quiz host says pick a side fruity fizz or mood in grayscale what wins the room?",
+//         options: [
+//           "Grayscale only",
+//           "Fanta Orange Flavoured and good energy",
+//           "Argue till morning",
+//           "No drinks allowed",
+//         ],
+//         correctIndex: 1,
+//         source: "fanta_orange_nigeria_coca_cola_quiz.csv",
+//         topic: "food",
+//         index: 1,
+//       },
+//       {
+//         id: "food-003",
+//         category: "food",
+//         text: "Efo riro is a rich vegetable stew associated with which group?",
+//         options: [
+//           "Yoruba cuisine broadly",
+//           "Igbo only",
+//           "Hausa only",
+//           "Edo only",
+//         ],
+//         correctIndex: 0,
+//         source: "04_food_jollof_suya_naija_uk.csv",
+//         topic: "food",
+//         index: 2,
+//       },
+//       {
+//         id: "food-004",
+//         category: "food",
+//         text: "Egusi soup is thickened with seeds from which plant family?",
+//         options: ["Melon / gourd family", "Rice", "Wheat", "Cassava only"],
+//         correctIndex: 0,
+//         source: "04_food_jollof_suya_naija_uk.csv",
+//         topic: "food",
+//         index: 3,
+//       },
+//       {
+//         id: "food-005",
+//         category: "food",
+//         text: "For Nigerian 18 to 35 what makes a soft drink moment actually social?",
+//         options: [
+//           "Solo reading Terms of Service",
+//           "Fax machines only",
+//           "Sips jokes reels and who had the last gulp",
+//           "Ignoring everyone",
+//         ],
+//         correctIndex: 2,
+//         source: "fanta_orange_nigeria_coca_cola_quiz.csv",
+//         topic: "food",
+//         index: 4,
+//       },
+//       {
+//         id: "food-006",
+//         category: "food",
+//         text: "For official Nigeria brand drops and news which site is the real plug?",
+//         options: [
+//           "Only a cooking blog",
+//           "coca-cola.com/ng/en",
+//           "An old fax manual",
+//           "A shoe size chart",
+//         ],
+//         correctIndex: 1,
+//         source: "fanta_orange_nigeria_coca_cola_quiz.csv",
+//         topic: "food",
+//         index: 5,
+//       },
+//       {
+//         id: "food-007",
+//         category: "food",
+//         text: "Gen Z rule if the drink is not colourful on the timeline did the party even happen?",
+//         options: [
+//           "Lies and slow data",
+//           "Only if it is grey",
+//           "Facts no printer",
+//           "Maybe in 1999 only",
+//         ],
+//         correctIndex: 2,
+//         source: "fanta_orange_nigeria_coca_cola_quiz.csv",
+//         topic: "food",
+//         index: 6,
+//       },
+//       {
+//         id: "food-008",
+//         category: "food",
+//         text: "If bants say you are team flat fizz what is the playful comeback?",
+//         options: [
+//           "We do not do dull bubbles over here pass the Fanta Orange",
+//           "Delete Instagram",
+//           "Switch to water forever",
+//           "Agree and go home sad",
+//         ],
+//         correctIndex: 0,
+//         source: "fanta_orange_nigeria_coca_cola_quiz.csv",
+//         topic: "food",
+//         index: 7,
+//       },
+//     ],
+//   };
+
 const remapFetch = () => {
   // FETCH FUNCTION REMAPPING
   const originalFetch = window.fetch;
@@ -209,20 +314,21 @@ const remapFetch = () => {
     const method =
       config?.method || (resource instanceof Request ? resource.method : "GET");
 
-    let newConfig = null;
+    // let newConfig = null;
 
     try {
       const answerUrlPattern = /\/api\/game\/answer$/;
       // const answerUrlPattern = /\/api\/user\/profile\/526$/; // for testing only
+      // const answerUrlPattern = /\/reqres.in\/api\/crookedeye$/; // for testing only
 
       if (answerUrlPattern.test(url)) {
         console.log("original", `${method} ${url}`, config);
 
-        const body = JSON.parse(config.body);
-        body.time_remaining_sec = 12;
-        newConfig = { ...config, body: JSON.stringify(body) };
+        // const body = JSON.parse(config.body);
+        // body.time_remaining_sec = 12;
+        // newConfig = { ...config, body: JSON.stringify(body) };
 
-        console.log("modified", `${method} ${url}`, newConfig);
+        // console.log("modified", `${method} ${url}`, newConfig);
       } else {
         console.log(`${method} ${url}`);
       }
@@ -231,40 +337,55 @@ const remapFetch = () => {
     }
 
     try {
-      const response = await originalFetch(resource, newConfig || config);
+      const response = await originalFetch(resource, config);
 
       try {
         let bodyText = await response.clone().text();
 
-        // bodyText = JSON.stringify(quizData); // for testing only
+        // ########## TESTING ONLY
+        // const idx = resource.slice(-1);
+        // const newQuizData = {
+        //   ...quizData,
+        //   questions: [quizData.questions[idx]],
+        // };
+        // bodyText = JSON.stringify(newQuizData); // for testing only
+        // ########## TESTING ONLY
 
         const bodyJson = JSON.parse(bodyText);
 
         console.log(`${response.status} ${url}`);
 
         const targetUrlPattern = /\/api\/session\/[^/]+\/questions$/;
+        // const targetUrlPattern = /\/api\/session\/[^/]+\/questions/; // for testing only
         // const targetUrlPattern = /\/api\/session\/active$/; // for testing only
-        const targetDiv = document.querySelector("#qs-target-json-res");
 
-        if (targetUrlPattern.test(url) && bodyJson.questions && !targetDiv) {
-          const div = document.createElement("div");
-          div.id = "qs-target-json-res";
+        if (targetUrlPattern.test(url) && bodyJson.questions) {
+          let targetDiv = document.querySelector("#qs-target-json-res");
 
-          div.textContent = bodyText;
+          const targetExists = !!targetDiv;
 
-          Object.assign(div.style, {
-            position: "fixed",
-            top: "10px",
-            left: "60px",
-            width: "80px",
-            height: "50px",
-            overflow: "hidden",
-            opacity: "0.2",
-            zIndex: "1000",
-            backgroundColor: "yellow",
-          });
+          if (!targetExists) {
+            targetDiv = document.createElement("div");
+            targetDiv.id = "qs-target-json-res";
 
-          document.body.append(div);
+            Object.assign(targetDiv.style, {
+              position: "fixed",
+              top: "10px",
+              left: "60px",
+              width: "80px",
+              height: "50px",
+              overflow: "hidden",
+              opacity: "0.2",
+              zIndex: "1000",
+              backgroundColor: "yellow",
+            });
+          }
+
+          targetDiv.textContent = bodyText;
+
+          if (!targetExists) {
+            document.body.append(targetDiv);
+          }
         }
       } catch (err) {
         console.log("error in target-div", err);

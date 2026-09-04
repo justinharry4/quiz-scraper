@@ -27,7 +27,7 @@ const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 // const LLM_PROVIDER = "GEMINI";
 // const LLM_PROVIDER = "GROQ";
-const LLM_PROVIDER_SINGLE = "GEMINI";
+const LLM_PROVIDER_SINGLE = "GROQ";
 const LLM_PROVIDER_BULK = "GROQ";
 
 const constraints =
@@ -74,6 +74,7 @@ let intervalIds = [];
 let currentOptions = {};
 
 let answersData = [];
+let questionsData = [];
 let answeredCount = 0;
 
 // let answerTimes = [];
@@ -93,6 +94,21 @@ export const clearIntervalIds = () => {
 
 export const resetAnsweredCount = () => {
   answeredCount = 0;
+  answersData = [];
+  questionsData = [];
+};
+
+const ts = () => {
+  const now = new Date();
+  return (
+    now.getHours() +
+    ":" +
+    now.getMinutes() +
+    ":" +
+    now.getSeconds() +
+    "." +
+    now.getMilliseconds()
+  );
 };
 
 // FUNCTION REBINDS (OPTIMIZATION TECHNIQUE)
@@ -139,20 +155,32 @@ export function startWatcher() {
 
     if (targetDiv) {
       const responseBody = JSON.parse(targetDiv.textContent);
-      const rawQuestionData = responseBody.questions.map((q, idx) => ({
-        questionNumber: idx + 1,
+      const rawQuestion = responseBody.questions.map((q) => ({
+        questionNumber: q.index + 1,
         questionText: q.text,
         options: q.options,
-      }));
+      }))[0];
 
-      const cleanQuestionData = structureSniffedQuestionData(rawQuestionData);
+      // console.log("rawQuestion", rawQuestion);
 
-      callWithRetries(
-        () => getBulkAnswers(cleanQuestionData),
-        API_CALL_RETRIES,
+      const questionExists = !!questionsData.find(
+        (q) => q.questionNumber === rawQuestion.questionNumber,
       );
 
-      clearInterval(targetWatcherId);
+      // console.log("questionExists", questionExists);
+
+      if (!questionExists) {
+        const cleanQuestion = structureSniffedQuestionData(rawQuestion);
+
+        console.log("cleanQuestion", cleanQuestion);
+
+        questionsData.push(cleanQuestion);
+
+        console.log("new question added", questionsData, ts());
+
+        callWithRetries(() => getBulkAnswers(cleanQuestion), API_CALL_RETRIES);
+      }
+      // clearInterval(targetWatcherId);
     }
   }, TARGET_DATA_WATCH_INTERVAL);
 
@@ -173,7 +201,7 @@ export function startWatcher() {
     if (isQuestionPage && !isProcessingQuestion) {
       const questionObj = getStructuredQuestion(question, options);
 
-      console.log("Q:", questionObj.question);
+      console.log("Q:", questionObj.question, ts());
 
       currentQuestion = questionObj.question;
 
@@ -182,23 +210,50 @@ export function startWatcher() {
         ? QUICK_ANSWER_CLICK_DELAY
         : DEFAULT_CLICK_DELAY;
 
+      let isAnswerSelected = false;
+
       if (!answerObj) {
-        console.log("No quick answer found. Calling LLM API...");
+        console.log("No quick answer found. Calling LLM API...", ts());
+
+        const answerSelectIntervalId = setInterval(() => {
+          if (isAnswerSelected) {
+            clearInterval(answerSelectIntervalId);
+            return;
+          }
+
+          const intervalAnswerObj = getQuickAnswer();
+
+          if (intervalAnswerObj && !isAnswerSelected) {
+            selectAnswer(questionObj, intervalAnswerObj, 0);
+            isAnswerSelected = true;
+            clearInterval(answerSelectIntervalId);
+
+            console.log(
+              "Secondary quick answer selected:",
+              intervalAnswerObj.optionLabel,
+              ts(),
+            );
+          }
+        }, 50);
+
+        addIntervalId(answerSelectIntervalId);
+
         answerObj = await callWithRetries(
           () => getAnswer(questionObj),
           API_CALL_RETRIES,
         );
       }
 
-      if (answerObj) {
+      if (answerObj && !isAnswerSelected) {
         selectAnswer(questionObj, answerObj, clickDelay);
+        isAnswerSelected = true;
       }
 
       answeredCount++; // main global count of answered questions
 
       questionCount++;
       const secondsTaken = (Date.now() - time1) / 1000;
-      console.log("Q" + questionCount + " took " + secondsTaken + "s");
+      console.log("Q" + questionCount + " took " + secondsTaken + "s", ts());
 
       // answerTimes.push(secondsTaken);
       // logAvgAnswerTime();
@@ -225,8 +280,8 @@ function getQuickAnswer() {
         Number(answeredQuestion.questionNumber) === questionIdx,
     );
     // console.log("answerObj", answerObj, "questionIdx", questionIdx);
-    if (answerObj.optionLabel) {
-      console.log("Quick Answer selected:", answerObj.optionLabel);
+    if (answerObj?.optionLabel) {
+      console.log("Quick Answer found:", answerObj.optionLabel, ts());
 
       return answerObj;
     }
@@ -238,17 +293,28 @@ function getQuickAnswer() {
 
 // put sniffed question data in clean AI-friendly json format
 function structureSniffedQuestionData(rawData) {
-  const promptReadyData = rawData.map((q, idx) => {
-    const question = {
-      questionNumber: q.questionNumber,
-      question: q.questionText,
-    };
+  // const promptReadyData = rawData.map((q) => {
+  //   const question = {
+  //     questionNumber: q.questionNumber,
+  //     question: q.questionText,
+  //   };
 
-    q.options.forEach((option, idx) => {
-      question["option" + LETTERS[idx]] = option;
-    });
+  //   q.options.forEach((option, idx) => {
+  //     question["option" + LETTERS[idx]] = option;
+  //   });
 
-    return question;
+  //   return question;
+  // });
+
+  console.log("rawData", rawData);
+
+  const promptReadyData = {
+    questionNumber: rawData.questionNumber,
+    question: rawData.questionText,
+  };
+
+  rawData.options.forEach((option, idx) => {
+    promptReadyData["option" + LETTERS[idx]] = option;
   });
 
   return promptReadyData;
@@ -258,54 +324,94 @@ function structureSniffedQuestionData(rawData) {
 async function getBulkAnswers(cleanQuestionData) {
   const url = LLM_PROVIDER_BULK === "GEMINI" ? GEMINI_API_URL : GROQ_API_URL;
 
-  let time = Date.now();
-  let questionNumber = 1;
-  for (let question of cleanQuestionData) {
-    const requestBody = getRequestBody(
-      () => singleQuestionPrompt(JSON.stringify(question)),
-      LLM_PROVIDER_BULK,
-    );
-    const requestHeaders = getRequestHeaders(LLM_PROVIDER_BULK);
+  // let time = Date.now();
+  // let questionNumber = 1;
+  // for (let question of cleanQuestionData) {
+  //   const requestBody = getRequestBody(
+  //     () => singleQuestionPrompt(JSON.stringify(question)),
+  //     LLM_PROVIDER_BULK,
+  //   );
+  //   const requestHeaders = getRequestHeaders(LLM_PROVIDER_BULK);
 
-    const singleTime = Date.now();
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: requestHeaders,
-        body: JSON.stringify(requestBody),
-      });
+  //   const singleTime = Date.now();
+  //   try {
+  //     const response = await fetch(url, {
+  //       method: "POST",
+  //       headers: requestHeaders,
+  //       body: JSON.stringify(requestBody),
+  //     });
 
-      if (!response.ok) {
-        throw new Error("Bad bulk res: " + response.status);
-      }
+  //     if (!response.ok) {
+  //       throw new Error("Bad bulk res: " + response.status);
+  //     }
 
-      const data = await response.json();
-      const answerObj = parseResponse(data, LLM_PROVIDER_BULK);
+  //     const data = await response.json();
+  //     const answerObj = parseResponse(data, LLM_PROVIDER_BULK);
 
-      console.log(
-        "Single question took " + (Date.now() - singleTime) / 1000 + "s",
-      );
+  //     console.log(
+  //       "Single question took " + (Date.now() - singleTime) / 1000 + "s",
+  //     );
 
-      if (answerObj.optionLabel && answerObj.optionText) {
-        answerObj.questionNumber = questionNumber;
-        answersData.push(answerObj);
+  //     if (answerObj.optionLabel && answerObj.optionText) {
+  //       answerObj.questionNumber = questionNumber;
+  //       answersData.push(answerObj);
 
-        console.log("answers data updated", answersData);
+  //       console.log("answers data updated", answersData);
 
-        questionNumber++;
+  //       questionNumber++;
 
-        await new Promise((resolve, reject) =>
-          setTimeout(() => resolve(), BULK_ANSWERS_DELAY),
-        );
-      } else {
-        throw new Error("malformed LLM response");
-      }
-    } catch (err) {
-      console.log("Error in bulk req", err);
-      // throw err;
+  //       await new Promise((resolve, reject) =>
+  //         setTimeout(() => resolve(), BULK_ANSWERS_DELAY),
+  //       );
+  //     } else {
+  //       throw new Error("malformed LLM response");
+  //     }
+  //   } catch (err) {
+  //     console.log("Error in bulk req", err);
+  //     // throw err;
+  //   }
+  // }
+  // console.log("Bulk answers completed in " + (Date.now() - time) / 1000 + "s");
+
+  const requestBody = getRequestBody(
+    () => singleQuestionPrompt(JSON.stringify(cleanQuestionData)),
+    LLM_PROVIDER_BULK,
+  );
+  const requestHeaders = getRequestHeaders(LLM_PROVIDER_BULK);
+
+  const singleTime = Date.now();
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: requestHeaders,
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      throw new Error("Bad bulk res: " + response.status);
     }
+
+    const data = await response.json();
+    const answerObj = parseResponse(data, LLM_PROVIDER_BULK);
+
+    console.log(
+      "Single bulk question took " + (Date.now() - singleTime) / 1000 + "s",
+      ts(),
+    );
+
+    if (answerObj.optionLabel && answerObj.optionText) {
+      answerObj.questionNumber = answersData.length + 1;
+      // answerObj.questionNumber = answeredCount + 1;
+      answersData.push(answerObj);
+
+      console.log("answers data updated", answersData, ts());
+    } else {
+      throw new Error("malformed LLM response");
+    }
+  } catch (err) {
+    console.log("Error in bulk req", err);
+    // throw err;
   }
-  console.log("Bulk answers completed in " + (Date.now() - time) / 1000 + "s");
 }
 
 // put question and option data in a clean format
@@ -479,7 +585,7 @@ function selectAnswer(questionObj, answerObj, delay = DEFAULT_CLICK_DELAY) {
         optionElement.click();
         optionElement.focus();
 
-        console.log("Delayed Click!", (Date.now() - start) / 1000 + "s");
+        console.log("Delayed Click!", (Date.now() - start) / 1000 + "s", ts());
       }, delay);
 
       if (!optionElement.disabled) {
@@ -494,6 +600,7 @@ function selectAnswer(questionObj, answerObj, delay = DEFAULT_CLICK_DELAY) {
 
   console.log(
     "Opt " + label + " selected",
+    ts(),
     // optionElement,
   );
 }
